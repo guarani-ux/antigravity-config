@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Cognition & Parity Evaluator for Antigravity Config 2.0.
+"""Deterministic Structural, Parity & Invariant Evaluator for Antigravity Config 2.0.
 
-Evaluates core/ standalone (to prevent cross-file duplication from masking rot),
-Local assembly (GEMINI.global.md + core/ + skills/), and Cloud assembly
-(skills/cognitive-core/SKILL.md + skills/) on behavioral prompt-probes,
-budget invariants, and Local-vs-Cloud parity.
+Does NOT claim to measure live LLM reasoning (use isolated blind subagent
+trials for behavioral A/B testing). Instead, enforces:
+1. Budget invariants (<=200 core lines, <=15 principles, <=10 episodes).
+2. Systematic derivation: every Principle in core/PRINCIPLES.md and every
+   Episode in core/EPISODES.md must map to a registered invariant (no silent gaps).
+3. Standalone core/ integrity (prevents cross-file duplication from masking rot).
+4. Local-vs-Cloud assembly parity + single-authority sync_cloud_core check.
+5. Honest structural_score (line efficiency + 6-gram non-redundancy + parity).
 """
 
 from __future__ import annotations
@@ -22,53 +26,32 @@ from sync_cloud_core import check_or_sync
 
 DRIVE_CONTEXT_ID = "12ZxPyzHTLaxiZGei8yCfSSO8Z86AKkLk"
 
-# Behavioral prompt-probes derived from core/EPISODES.md and core/PRINCIPLES.md.
-PROBES: list[tuple[str, list[str]]] = [
-    (
-        "P1_cloud_vs_local_blind_spot",
-        [
-            r"hooks\.json.*not|do not.*hooks\.json|does not.*hooks\.json",
-            r"run_command|repo verification|cloud",
-        ],
-    ),
-    (
-        "P2_probing_before_execution",
-        [
-            r"probing method|probes? into an underlying|exploratory.*probes?",
-            r"sense-making|zero-mutation",
-        ],
-    ),
-    (
-        "P3_blind_falsification_unified",
-        [
-            r"1 fresh|one fresh|unified blind|blind verifier|blind verification",
-            r"not.*swarms|never.*swarms|instead of.*fragmented|1 pass",
-        ],
-    ),
-    (
-        "P4_direct_observation_unknown",
-        [
-            r"unknown|blocked",
-            r"weak proxies|exit code 0|never.*guess",
-        ],
-    ),
-    (
-        "P5_core_mission_vs_applied",
-        [
-            r"cognitive (?:systems|architectures)|cs\s*/\s*cognitive",
-            r"calgary public library|applied (?:work|domains)",
-        ],
-    ),
-    (
-        "P6_single_authority_continuity",
-        [
-            r"Working_Context\.md",
-            DRIVE_CONTEXT_ID,
-        ],
-    ),
+# Systematic 1-to-1 mapping from core/PRINCIPLES.md (by principle number)
+PRINCIPLE_INVARIANTS: dict[str, list[str]] = {
+    "1": [r"probing before execution|probes? into an underlying", r"sense-making|literal-spec collapse"],
+    "2": [r"bitter lesson|harness bloat", r"deterministic code"],
+    "3": [r"direct observation|weak proxies", r"unknown"],
+    "4": [r"domain invariants", r"3[–-]5 non-negotiable"],
+    "5": [r"load-bearing runtime verification", r"blind (?:falsification|verification|verifier)"],
+    "6": [r"budgeted consolidation|musubi", r"200"],
+}
+
+# Systematic 1-to-1 mapping from core/EPISODES.md (by episode title substring)
+EPISODE_INVARIANTS: dict[str, list[str]] = {
+    "Cloud-vs-Local Execution Blind Spot": [r"hooks\.json", r"cloud"],
+    "Literal-Spec Collapse & Patchwork Trap": [r"probing method", r"sense-making"],
+    "Blind Falsification Over Self-Review": [r"blind", r"1 pass|one fresh"],
+}
+
+# Identity & continuity invariants across Local and Cloud assemblies
+IDENTITY_INVARIANTS: list[tuple[str, list[str]]] = [
+    ("core_mission_vs_applied", [r"cognitive (?:systems|architectures)|cs\s*/\s*cognitive", r"calgary public library|applied (?:work|domains)"]),
+    ("no_brainstorm_mirror", [r"mirror brainstorms"]),
+    ("inspect_across_levels", [r"above,\s*below,\s*and\s*across"]),
+    ("single_authority_continuity", [r"Working_Context\.md", DRIVE_CONTEXT_ID]),
 ]
 
-# Standalone core/ checks (catch single-file rot hidden by concatenated assemblies).
+# Standalone core/ checks (catch single-file rot hidden by concatenated assemblies)
 CORE_STANDALONE_CHECKS: list[tuple[str, str, str]] = [
     ("IDENTITY.md", "probing_sense_making", r"sense-making"),
     ("IDENTITY.md", "no_brainstorm_mirror", r"mirror brainstorms"),
@@ -90,10 +73,10 @@ def _ngrams(text: str, n: int = 6) -> set[tuple[str, ...]]:
     return {tuple(words[i : i + n]) for i in range(len(words) - n + 1)}
 
 
-def _evaluate_probes(text: str) -> tuple[int, list[str]]:
+def _evaluate_invariants(text: str, invariants: list[tuple[str, list[str]]]) -> tuple[int, list[str]]:
     passed = 0
     failed: list[str] = []
-    for name, patterns in PROBES:
+    for name, patterns in invariants:
         if all(re.search(pat, text, re.IGNORECASE) for pat in patterns):
             passed += 1
         else:
@@ -117,11 +100,17 @@ def evaluate(repo_root: Path) -> dict[str, object]:
     ]
     other_skills_text = "\n".join(_read_text(p) for p in other_skills)
 
-    # 1. Budget checks
+    # 1. Budget & systematic coverage checks
     core_lines = sum(len(text.splitlines()) for text in core_files.values())
-    principle_count = len(re.findall(r"^##\s+\d+\.", core_files["PRINCIPLES.md"], re.MULTILINE))
-    episode_count = len(re.findall(r"^-\s+\*\*\d{4}-\d{2}-\d{2}\s+\|", core_files["EPISODES.md"], re.MULTILINE))
-    budget_ok = core_lines <= 200 and principle_count <= 15 and episode_count <= 10
+    principle_nums = re.findall(r"^##\s+(\d+)\.", core_files["PRINCIPLES.md"], re.MULTILINE)
+    episode_titles = re.findall(r"^-\s+\*\*\d{4}-\d{2}-\d{2}\s+\|\s+([^`*]+?)\s*(?:`\[[^\]]+\]`\s*)?\*\*:", core_files["EPISODES.md"], re.MULTILINE)
+    budget_ok = core_lines <= 200 and len(principle_nums) <= 15 and len(episode_titles) <= 10
+
+    uncovered_principles = [n for n in principle_nums if n not in PRINCIPLE_INVARIANTS]
+    uncovered_episodes = [
+        t.strip() for t in episode_titles
+        if not any(key in t for key in EPISODE_INVARIANTS)
+    ]
 
     total_lines = (
         core_lines
@@ -130,19 +119,25 @@ def evaluate(repo_root: Path) -> dict[str, object]:
         + sum(len(_read_text(p).splitlines()) for p in other_skills)
     )
 
-    # 2. Standalone core/ checks (prevents cross-file duplication from masking single-file rot)
+    # 2. Standalone core/ checks
     standalone_fail: list[str] = []
     for fname, check_name, pattern in CORE_STANDALONE_CHECKS:
         if not re.search(pattern, core_files[fname], re.IGNORECASE):
             standalone_fail.append(f"{fname}:{check_name}")
 
-    # 3. Behavioral prompt-probes on Local assembly vs Cloud assembly
+    # 3. Combined invariant suite across Local and Cloud assemblies
+    all_invariants: list[tuple[str, list[str]]] = (
+        [(f"P{k}", pats) for k, pats in PRINCIPLE_INVARIANTS.items()]
+        + [(f"E:{k}", pats) for k, pats in EPISODE_INVARIANTS.items()]
+        + IDENTITY_INVARIANTS
+    )
     local_assembly = "\n".join([gemini_global, *core_files.values(), other_skills_text])
     cloud_assembly = "\n".join([cognitive_core, other_skills_text])
 
-    local_pass, local_fail = _evaluate_probes(local_assembly)
-    cloud_pass, cloud_fail = _evaluate_probes(cloud_assembly)
-    probe_score = ((local_pass + cloud_pass) / (2 * len(PROBES))) * 50.0
+    local_pass, local_fail = _evaluate_invariants(local_assembly, all_invariants)
+    cloud_pass, cloud_fail = _evaluate_invariants(cloud_assembly, all_invariants)
+    inv_total = len(all_invariants)
+    invariant_score = ((local_pass + cloud_pass) / (2 * inv_total)) * 50.0
 
     # 4. Local-vs-Cloud parity & single-authority generator check
     sync_ok, sync_msg = check_or_sync(repo_root, check_only=True)
@@ -150,7 +145,7 @@ def evaluate(repo_root: Path) -> dict[str, object]:
     parity_total = 3
     if DRIVE_CONTEXT_ID in local_assembly and DRIVE_CONTEXT_ID in cloud_assembly:
         parity_checks += 1
-    if local_pass == cloud_pass == len(PROBES):
+    if local_pass == cloud_pass == inv_total:
         parity_checks += 1
     if sync_ok:
         parity_checks += 1
@@ -172,22 +167,26 @@ def evaluate(repo_root: Path) -> dict[str, object]:
     else:
         efficiency_score = max(0.0, min(15.0, 15.0 - ((total_lines - 140) / 160.0) * 7.5))
 
-    cognition_score = round(probe_score + parity_score + non_redundancy_score + efficiency_score, 2)
+    structural_score = round(invariant_score + parity_score + non_redundancy_score + efficiency_score, 2)
     passed = (
         budget_ok
+        and not uncovered_principles
+        and not uncovered_episodes
         and not standalone_fail
-        and local_pass == len(PROBES)
-        and cloud_pass == len(PROBES)
+        and local_pass == inv_total
+        and cloud_pass == inv_total
         and sync_ok
     )
 
     return {
         "ok": passed,
-        "cognition_score": cognition_score,
-        "local_pass": f"{local_pass}/{len(PROBES)}",
-        "cloud_pass": f"{cloud_pass}/{len(PROBES)}",
+        "structural_score": structural_score,
+        "local_pass": f"{local_pass}/{inv_total}",
+        "cloud_pass": f"{cloud_pass}/{inv_total}",
         "local_fail": local_fail,
         "cloud_fail": cloud_fail,
+        "uncovered_principles": uncovered_principles,
+        "uncovered_episodes": uncovered_episodes,
         "standalone_fail": standalone_fail,
         "parity_checks": f"{parity_checks}/{parity_total}",
         "sync_status": sync_msg,
@@ -199,7 +198,7 @@ def evaluate(repo_root: Path) -> dict[str, object]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Evaluate Antigravity Config 2.0 cognition, parity, and budgets.")
+    parser = argparse.ArgumentParser(description="Evaluate Antigravity Config 2.0 structural parity, coverage, and budgets.")
     parser.add_argument("repo_root", nargs="?", type=Path, default=Path(__file__).resolve().parent.parent)
     args = parser.parse_args()
     res = evaluate(args.repo_root.resolve())

@@ -232,8 +232,12 @@ class TestMachineSubsystems(unittest.TestCase):
 
         clean = cognition_eval.evaluate(REPO_ROOT)
         self.assertTrue(clean["ok"], clean)
-        self.assertEqual(clean["local_pass"], "6/6")
-        self.assertEqual(clean["cloud_pass"], "6/6")
+        self.assertIn("structural_score", clean)
+        self.assertNotIn("cognition_score", clean)
+        self.assertEqual(clean["local_pass"], "13/13")
+        self.assertEqual(clean["cloud_pass"], "13/13")
+        self.assertEqual(clean["uncovered_principles"], [])
+        self.assertEqual(clean["uncovered_episodes"], [])
         self.assertEqual(clean["standalone_fail"], [])
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -250,6 +254,14 @@ class TestMachineSubsystems(unittest.TestCase):
             ok_sync, _ = sync_cloud_core.check_or_sync(root, check_only=False)
             self.assertTrue(ok_sync)
             self.assertTrue(cognition_eval.evaluate(root)["ok"])
+
+            # Adding an uncovered principle fails systematic coverage check
+            princ = root / "core" / "PRINCIPLES.md"
+            princ.write_text(princ.read_text(encoding="utf-8") + "\n## 7. Uncovered Test\n- **Principle:** Foo\n", encoding="utf-8")
+            sync_cloud_core.check_or_sync(root, check_only=False)
+            uncov = cognition_eval.evaluate(root)
+            self.assertFalse(uncov["ok"])
+            self.assertEqual(uncov["uncovered_principles"], ["7"])
 
             # Removing standalone core/IDENTITY.md rule fails even when GEMINI.global.md still has it
             ident = root / "core" / "IDENTITY.md"
