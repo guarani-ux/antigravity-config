@@ -19,12 +19,12 @@ SIGNAL_RULES: tuple[tuple[str, re.Pattern[str], str], ...] = (
     (
         "cpl_media",
         re.compile(
-            r"\b(?:calgary public library|av script|a/v script|shot list|call sheet|concept outline|"
+            r"\b(?:calgary public library|ichibei|video pitch|concept pitch|av script|a/v script|shot list|call sheet|concept outline|"
             r"media production brief|video reverse[- ]?engineer|story[- ]?lane|instagram reels|youtube shorts|"
             r"(?:library|cpl)\s+(?:youtube|video|pilot|campaign|brief|cutdown))\b",
             re.IGNORECASE,
         ),
-        "SIGNAL [calgary-library-production]: Apply Calgary Public Library production skills and house rules "
+        "SIGNAL [ichibei]: Apply Ichibei (Calgary Public Library production) skills and house rules "
         "(write 'Calgary Public Library' or 'the Library', never 'CPL'; Instagram Reels or YouTube Shorts only, "
         "never TikTok; no em-dashes in deliverables).",
     ),

@@ -15,7 +15,7 @@ Turn noisy meeting transcripts into a scannable executive brief (~1 page / <=400
 3. **Single-pass by default:** Process transcripts in one direct pass. Only split into read-only chunk extractors on multi-hour transcripts (>15,000 words), and always reconcile chunks end-to-end so later reversals override earlier decisions.
 4. **Optional section below a horizontal divider (include only when applicable):**
    - **Follow-Up Draft:** A 3-5 line ready-to-send Teams/email nudge only when follow-up is actually needed.
-   - **Production Handoff (`calgary-library-production`):** If `calgary-library-production` is mounted, conform to its schema; otherwise emit clean blocks using these keys:
+   - **Production Handoff (`ichibei`):** If `ichibei` is mounted, conform to its schema; otherwise emit clean blocks using these keys:
      - *Kickoff/Brainstorm:* `sources[]` (`id`: `"S1"`, `origin`, `role`: `request|fact|permission|context|style_example`, `text`, `quote`, `status`: `verified|hypothesis|unknown`, optional `owner`, `resolve_by`), `decision_records[]` (`id`: `"DR1"`, `question`, `answer`, `decided_by`, `date`), and concept seeds.
      - *Review:* `review_log[]` (`comment_id`, `author`, `category`: `factual_mandatory|scope_tradeoff|creative_taste|premature_execution`, `decision`: `accepted|rejected|deferred|escalated`, `rationale`, `applied_in_version`).
      - *Debrief:* `wrap_actuals` (`actual_shoot_hours`, `actual_edit_hours`, `dropped_shots_or_beats`, `retention_notes`, `policy_or_desk_friction`).

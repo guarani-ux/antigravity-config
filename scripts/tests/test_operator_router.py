@@ -22,7 +22,8 @@ class TestOperatorRouter(unittest.TestCase):
 
     def test_all_signal_rules_trigger(self) -> None:
         cases = [
-            ("draft a calgary public library av script", "calgary-library-production"),
+            ("draft a calgary public library av script", "ichibei"),
+            ("pitch a video concept with ichibei", "ichibei"),
             ("turn this kickoff transcript into a brief", "meeting-brief"),
             ("build a python validator for our workflow", "potential-unleashed"),
             ("refactor the pre-commit hook", "potential-unleashed"),
