@@ -169,7 +169,7 @@ class TestMachineSubsystems(unittest.TestCase):
             self.assertEqual(clean["warnings"], [], clean["warnings"])
             self.assertEqual(clean["unreachable_scripts"], [])
             skill_names = {s["name"] for s in clean["skills"]}
-            self.assertEqual(skill_names, {"potential-unleashed", "meeting-brief"})
+            self.assertEqual(skill_names, {"cognitive-core", "potential-unleashed", "meeting-brief"})
 
             # Test Windows backslash hook script resolution, GEMINI.md drift, dead script, broken skill dir, and unresolved placeholders
             cfg = Path(tmp) / "config"
@@ -225,6 +225,39 @@ class TestMachineSubsystems(unittest.TestCase):
         self.assertEqual(report["false_positive_rate"], "0/26 (0.0%)")
         self.assertTrue(report["telemetry_verified"])
         self.assertNotEqual(report["p95_subprocess_ms"], 0.0)
+
+    def test_sync_cloud_core_and_cognition_eval_detect_drift_and_rot(self) -> None:
+        import cognition_eval
+        import sync_cloud_core
+
+        clean = cognition_eval.evaluate(REPO_ROOT)
+        self.assertTrue(clean["ok"], clean)
+        self.assertEqual(clean["local_pass"], "6/6")
+        self.assertEqual(clean["cloud_pass"], "6/6")
+        self.assertEqual(clean["standalone_fail"], [])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            shutil.copytree(REPO_ROOT / "core", root / "core")
+            shutil.copy2(REPO_ROOT / "GEMINI.global.md", root / "GEMINI.global.md")
+            shutil.copytree(REPO_ROOT / "skills", root / "skills")
+
+            # Deleting generated cognitive-core fails parity check; sync restores it
+            gen_skill = root / "skills" / "cognitive-core" / "SKILL.md"
+            gen_skill.unlink()
+            ok_before, _ = sync_cloud_core.check_or_sync(root, check_only=True)
+            self.assertFalse(ok_before)
+            ok_sync, _ = sync_cloud_core.check_or_sync(root, check_only=False)
+            self.assertTrue(ok_sync)
+            self.assertTrue(cognition_eval.evaluate(root)["ok"])
+
+            # Removing standalone core/IDENTITY.md rule fails even when GEMINI.global.md still has it
+            ident = root / "core" / "IDENTITY.md"
+            ident.write_text("# Identity\n", encoding="utf-8")
+            sync_cloud_core.check_or_sync(root, check_only=False)
+            rot = cognition_eval.evaluate(root)
+            self.assertFalse(rot["ok"])
+            self.assertTrue(any(x.startswith("IDENTITY.md:") for x in rot["standalone_fail"]))
 
 
 if __name__ == "__main__":

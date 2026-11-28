@@ -24,6 +24,7 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from sentinel.telemetry import summarize_telemetry
+from sync_cloud_core import check_or_sync
 
 REQUIRED_HOOKS = (
     ("sentinel", "PreToolUse", True),
@@ -523,6 +524,13 @@ def run_doctor(
         core_report["total_lines"] = total_core_lines
         if total_core_lines > 200:
             errors.append(f"Cognitive Core (core/) has {total_core_lines} lines (hard cap <= 200); consolidate and prune old entries")
+        if (
+            all((core_dir / fname).is_file() for fname in required_core)
+            and (config_dir / "GEMINI.global.md").is_file()
+        ):
+            sync_ok, sync_msg = check_or_sync(config_dir, check_only=True)
+            if not sync_ok:
+                errors.append(sync_msg)
 
     # 6. Telemetry summary
     telemetry = summarize_telemetry(telemetry_path)
