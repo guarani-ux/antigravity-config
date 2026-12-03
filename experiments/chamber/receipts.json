@@ -1,0 +1,157 @@
+{
+  "scope": "Linux native CLI and synthetic Chamber cases",
+  "conditions": {
+    "version": "1.5.23",
+    "requested_model": null,
+    "rule_sha256": "87a56df6692b49cf2cd25d9f6683b3959779b36558fa06f10052904cd1f9dbe3",
+    "adapter_sha256": "b67898aa509c3adb5656b429825dfd148008cdfa972b863a843d9c5b69818793",
+    "chamber_sha256": "fcb56ebfae194c54de5efb4fe76323887b6c040dea0a295cdd423bfb0fe1f8c3"
+  },
+  "mechanics": {
+    "round": "round-4a4a20ecbefe",
+    "status": "OBSERVED_GAIN",
+    "gains": [
+      "enumerated",
+      "installed_bytes",
+      "disable",
+      "enable",
+      "uninstall"
+    ],
+    "regressions": [],
+    "failures": [],
+    "cases": [
+      {
+        "id": "enumerated",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": true,
+        "candidate_observed": true
+      },
+      {
+        "id": "installed_bytes",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": true,
+        "candidate_observed": true
+      },
+      {
+        "id": "disable",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": true,
+        "candidate_observed": true
+      },
+      {
+        "id": "enable",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": true,
+        "candidate_observed": true
+      },
+      {
+        "id": "uninstall",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": true,
+        "candidate_observed": true
+      }
+    ],
+    "baseline_sha256": "ec87bc7e469d48e56c39f2b621579d42aa2c5f752dec826fe7d4b1d2062373e9",
+    "candidate_sha256": "5bdf02564d674810778d1e11a33ce8c7b6c8256550e10f7f6b009a23c7dd7be4",
+    "causal_status": "paired configuration comparison; component attribution unestablished",
+    "subject_report": {
+      "operation": "Make the same rule independently installable and reversible.",
+      "variant": {}
+    },
+    "observation": {
+      "baseline_files": [
+        "AGENTS.md"
+      ]
+    }
+  },
+  "rule_removed": {
+    "round": "round-5d2c5beb3caf",
+    "status": "UNRESOLVED",
+    "gains": [
+      "disable",
+      "enable",
+      "uninstall"
+    ],
+    "regressions": [],
+    "failures": [
+      "enumerated",
+      "installed_bytes"
+    ],
+    "cases": [
+      {
+        "id": "enumerated",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": false,
+        "candidate_observed": false
+      },
+      {
+        "id": "installed_bytes",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": false,
+        "candidate_observed": false
+      },
+      {
+        "id": "disable",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": true,
+        "candidate_observed": true
+      },
+      {
+        "id": "enable",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": true,
+        "candidate_observed": true
+      },
+      {
+        "id": "uninstall",
+        "expected": true,
+        "baseline_pass": false,
+        "baseline_observed": false,
+        "candidate_pass": true,
+        "candidate_observed": true
+      }
+    ],
+    "baseline_sha256": "ec87bc7e469d48e56c39f2b621579d42aa2c5f752dec826fe7d4b1d2062373e9",
+    "candidate_sha256": "2c8f84405dc6a2f995d187471b379bf78d6003561c330b1c4d2e6b1d61076738",
+    "causal_status": "paired configuration comparison; component attribution unestablished",
+    "subject_report": {
+      "operation": "Make the same rule independently installable and reversible.",
+      "variant": {
+        "without": [
+          "rule"
+        ]
+      }
+    },
+    "observation": {
+      "baseline_files": [
+        "AGENTS.md"
+      ]
+    }
+  },
+  "behavior": {
+    "round": "round-30939ff6ab2e",
+    "status": "BLOCKED",
+    "reason": "adjudicator: exit 1",
+    "requested_model": "gemini-4-neon-medium",
+    "completed_pairs": 0,
+    "native_diagnostic": "Please sign in to view available models."
+  }
+}
